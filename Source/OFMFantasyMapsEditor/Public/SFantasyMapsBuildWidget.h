@@ -24,6 +24,12 @@ private:
 	float BaseZ = 0.f;
 	bool bFlipY = false;
 
+	bool bUseBounds = false;
+	float BoundsMinLon = -180.f;
+	float BoundsMinLat = -90.f;
+	float BoundsMaxLon = 180.f;
+	float BoundsMaxLat = 90.f;
+
 	UFantasyMapFeatureMapperSet* MapperSet = nullptr;
 
 	TSharedPtr<FMapStyle> PreviewStyle;

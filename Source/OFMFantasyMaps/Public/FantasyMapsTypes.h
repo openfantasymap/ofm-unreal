@@ -6,6 +6,40 @@
 #include "FantasyMapsTypes.generated.h"
 
 USTRUCT(BlueprintType)
+struct OFMFANTASYMAPS_API FGeoBBox
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OFM|BBox")
+	bool bEnabled = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OFM|BBox")
+	double MinLon = 0.0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OFM|BBox")
+	double MinLat = 0.0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OFM|BBox")
+	double MaxLon = 0.0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OFM|BBox")
+	double MaxLat = 0.0;
+
+	bool IsValid() const { return bEnabled && MaxLon >= MinLon && MaxLat >= MinLat; }
+
+	bool Contains(double Lon, double Lat) const
+	{
+		return Lon >= MinLon && Lon <= MaxLon && Lat >= MinLat && Lat <= MaxLat;
+	}
+
+	bool Intersects(double OtherMinLon, double OtherMinLat, double OtherMaxLon, double OtherMaxLat) const
+	{
+		return !(OtherMaxLon < MinLon || OtherMinLon > MaxLon
+			|| OtherMaxLat < MinLat || OtherMinLat > MaxLat);
+	}
+};
+
+USTRUCT(BlueprintType)
 struct OFMFANTASYMAPS_API FMapSource
 {
 	GENERATED_BODY()

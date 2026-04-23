@@ -156,6 +156,61 @@ void SFantasyMapsBuildWidget::Construct(const FArguments& InArgs)
 
 			+ SVerticalBox::Slot().AutoHeight().Padding(2, 12, 2, 2)
 			[
+				SNew(STextBlock).Text(LOCTEXT("BoundsSection", "Viewport bounds (lon/lat)"))
+			]
+
+			+ SVerticalBox::Slot().AutoHeight().Padding(2)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().Padding(2).VAlign(VAlign_Center)
+				[
+					SNew(SCheckBox)
+					.IsChecked_Lambda([this]() { return bUseBounds ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
+					.OnCheckStateChanged_Lambda([this](ECheckBoxState S) { bUseBounds = (S == ECheckBoxState::Checked); })
+					[
+						SNew(STextBlock).Text(LOCTEXT("BoundsEnable", "Limit to bounding box"))
+					]
+				]
+			]
+
+			+ SVerticalBox::Slot().AutoHeight().Padding(2)
+			[
+				SNew(SNumericEntryBox<float>)
+				.Label()[SNew(STextBlock).Text(LOCTEXT("BoundsMinLon", "Min longitude"))]
+				.IsEnabled_Lambda([this]() { return bUseBounds; })
+				.Value_Lambda([this]() { return TOptional<float>(BoundsMinLon); })
+				.OnValueChanged_Lambda([this](float V) { BoundsMinLon = V; })
+			]
+
+			+ SVerticalBox::Slot().AutoHeight().Padding(2)
+			[
+				SNew(SNumericEntryBox<float>)
+				.Label()[SNew(STextBlock).Text(LOCTEXT("BoundsMinLat", "Min latitude"))]
+				.IsEnabled_Lambda([this]() { return bUseBounds; })
+				.Value_Lambda([this]() { return TOptional<float>(BoundsMinLat); })
+				.OnValueChanged_Lambda([this](float V) { BoundsMinLat = V; })
+			]
+
+			+ SVerticalBox::Slot().AutoHeight().Padding(2)
+			[
+				SNew(SNumericEntryBox<float>)
+				.Label()[SNew(STextBlock).Text(LOCTEXT("BoundsMaxLon", "Max longitude"))]
+				.IsEnabled_Lambda([this]() { return bUseBounds; })
+				.Value_Lambda([this]() { return TOptional<float>(BoundsMaxLon); })
+				.OnValueChanged_Lambda([this](float V) { BoundsMaxLon = V; })
+			]
+
+			+ SVerticalBox::Slot().AutoHeight().Padding(2)
+			[
+				SNew(SNumericEntryBox<float>)
+				.Label()[SNew(STextBlock).Text(LOCTEXT("BoundsMaxLat", "Max latitude"))]
+				.IsEnabled_Lambda([this]() { return bUseBounds; })
+				.Value_Lambda([this]() { return TOptional<float>(BoundsMaxLat); })
+				.OnValueChanged_Lambda([this](float V) { BoundsMaxLat = V; })
+			]
+
+			+ SVerticalBox::Slot().AutoHeight().Padding(2, 12, 2, 2)
+			[
 				SNew(STextBlock).Text(LOCTEXT("MapperSection", "Feature mapping"))
 			]
 
@@ -325,6 +380,11 @@ FReply SFantasyMapsBuildWidget::OnBuild()
 		Builder->Projector->BaseZ = BaseZ;
 		Builder->Projector->bFlipY = bFlipY;
 	}
+	Builder->Bounds.bEnabled = bUseBounds;
+	Builder->Bounds.MinLon = BoundsMinLon;
+	Builder->Bounds.MinLat = BoundsMinLat;
+	Builder->Bounds.MaxLon = BoundsMaxLon;
+	Builder->Bounds.MaxLat = BoundsMaxLat;
 
 	UWorld* World = GEditor ? GEditor->GetEditorWorldContext().World() : nullptr;
 	TSharedPtr<FMapStyle> Cached = PreviewStyle;

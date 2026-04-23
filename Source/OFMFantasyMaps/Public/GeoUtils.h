@@ -19,6 +19,13 @@ namespace OFMFantasyMaps
 	OFMFANTASYMAPS_API TArray<TArray<TArray<FVec2d>>> ExtractPolygons(const FGeoJsonGeometry& Geom);
 	OFMFANTASYMAPS_API FVec2d Centroid(const FGeoJsonGeometry& Geom);
 	OFMFANTASYMAPS_API FVec2d ReadPoint(const TSharedPtr<FJsonValue>& Token);
+
+	// Computes the axis-aligned bbox of the geometry in lon/lat.
+	// Returns false if the geometry has no coordinates.
+	OFMFANTASYMAPS_API bool GeometryBBox(
+		const FGeoJsonGeometry& Geom,
+		double& OutMinLon, double& OutMinLat,
+		double& OutMaxLon, double& OutMaxLat);
 }
 
 class OFMFANTASYMAPS_API FTextTemplate

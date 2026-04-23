@@ -50,6 +50,21 @@ AActor* Root = Builder->Build(GetWorld(), TEXT("sta"), /*Zoom=*/ 6.0);
 
 Use the `BuildFantasyMap` async action (search for it in the graph). It takes a builder, map name, zoom, and optional parent actor, and fires `OnCompleted` on the game thread with the root actor.
 
+## Viewport bounds
+
+Large source maps often cover a continent when you only care about a city. Set
+`UFantasyMapSceneBuilder::Bounds` (`FGeoBBox`) or toggle **Limit to bounding box**
+in the editor window to drop every feature whose lon/lat bbox does not intersect
+the user-specified bbox. The source file is still fetched once; the bbox gate
+runs alongside the Mapbox `filter` gate and skips work before any actor is
+spawned.
+
+```cpp
+Builder->Bounds.bEnabled = true;
+Builder->Bounds.MinLon = 12.40; Builder->Bounds.MaxLon = 12.55;
+Builder->Bounds.MinLat = 41.85; Builder->Bounds.MaxLat = 41.95;
+```
+
 ## Feature mapping
 
 ### Data asset wiring

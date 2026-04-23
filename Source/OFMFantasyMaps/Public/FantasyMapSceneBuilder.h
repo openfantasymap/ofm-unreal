@@ -25,6 +25,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OFM")
 	float LayerStepZ = 1.0f;
 
+	// Optional viewport filter in lon/lat. When bEnabled, features whose
+	// geometry bbox does not intersect this bbox are dropped before rendering.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OFM")
+	FGeoBBox Bounds;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "OFM", Instanced)
 	TArray<UObject*> Mappers;
 

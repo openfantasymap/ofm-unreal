@@ -141,6 +141,25 @@ namespace OFMFantasyMaps
 		for (const auto& P : Pts) { X += P.X; Y += P.Y; }
 		return FVec2d(X / Pts.Num(), Y / Pts.Num());
 	}
+
+	bool GeometryBBox(
+		const FGeoJsonGeometry& Geom,
+		double& OutMinLon, double& OutMinLat,
+		double& OutMaxLon, double& OutMaxLat)
+	{
+		const TArray<FVec2d> Pts = ExtractPoints(Geom);
+		if (Pts.Num() == 0) return false;
+		OutMinLon = OutMaxLon = Pts[0].X;
+		OutMinLat = OutMaxLat = Pts[0].Y;
+		for (int32 I = 1; I < Pts.Num(); ++I)
+		{
+			OutMinLon = FMath::Min(OutMinLon, Pts[I].X);
+			OutMaxLon = FMath::Max(OutMaxLon, Pts[I].X);
+			OutMinLat = FMath::Min(OutMinLat, Pts[I].Y);
+			OutMaxLat = FMath::Max(OutMaxLat, Pts[I].Y);
+		}
+		return true;
+	}
 }
 
 FString FTextTemplate::Expand(const FString& Template, const TSharedPtr<FJsonObject>& Properties, const FString& Fallback)

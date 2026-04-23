@@ -243,9 +243,18 @@ void OFMFantasyMaps::BuildLayer(
 	const TSharedPtr<FJsonObject>& Paint = Layer.Paint;
 	const TSharedPtr<FJsonObject>& Layout = Layer.Layout;
 
+	const FGeoBBox& Bounds = Ctx ? Ctx->Bounds : FGeoBBox();
+
 	for (const FGeoJsonFeature& F : Fc->Features)
 	{
 		if (!FMapboxFilter::Evaluate(Layer.Filter, F)) continue;
+
+		if (Bounds.IsValid())
+		{
+			double MinLon, MinLat, MaxLon, MaxLat;
+			if (!OFMFantasyMaps::GeometryBBox(F.Geometry, MinLon, MinLat, MaxLon, MaxLat)) continue;
+			if (!Bounds.Intersects(MinLon, MinLat, MaxLon, MaxLat)) continue;
+		}
 
 		TScriptInterface<IFantasyMapFeatureMapper> Mapper = Mappers.Find(Layer, F);
 		if (Mapper.GetObject())
