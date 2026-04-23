@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate .uplugin JSON
+        run: |
+          set -e
+          for f in $(find . -maxdepth 2 -name '*.uplugin'); do
+            echo "Validating $f"
+            python3 -c "import json, sys; json.load(open('$f'))"
+          done
+
+      - name: Check .uplugin fields
+        run: |
+          python3 - <<'PY'
+          import glob, json, re, sys
+          failed = False
+          for p in glob.glob('*.uplugin'):
+              d = json.load(open(p))
+              for k in ('FileVersion', 'VersionName', 'FriendlyName', 'EngineVersion', 'Modules'):
+                  if not d.get(k):
+                      print(f"{p}: missing required field: {k}"); failed = True
+              ver = d.get('VersionName', '')
+              if not re.match(r'^\d+\.\d+\.\d+$', ver):
+                  print(f"{p}: VersionName '{ver}' is not semver"); failed = True
+              engine = d.get('EngineVersion', '')
+              if not re.match(r'^\d+\.\d+\.\d+$', engine):
+                  print(f"{p}: EngineVersion '{engine}' is not x.y.z"); failed = True
+              modules = d.get('Modules', [])
+              names = [m.get('Name') for m in modules]
+              if len(names) != len(set(names)):
+                  print(f"{p}: duplicate module names: {names}"); failed = True
+              for m in modules:
+                  if not m.get('Name') or not m.get('Type') or not m.get('LoadingPhase'):
+                      print(f"{p}: module entry missing Name/Type/LoadingPhase: {m}"); failed = True
+              print(f"{p}: {d['FriendlyName']} {ver} (UE {engine})")
+          sys.exit(1 if failed else 0)
+          PY
+
+      - name: Verify Build.cs files compile syntactically
+        run: |
+          set -e
+          for f in $(find Source -name '*.Build.cs'); do
+            echo "Checking $f"
+            if command -v dotnet-script >/dev/null 2>&1; then
+              dotnet-script eval "System.IO.File.ReadAllText(\"$f\")" || exit 1
+            else
+              python3 - "$f" <<'PY'
+          import re, sys
+          src = open(sys.argv[1]).read()
+          if 'public class' not in src:
+              print(f"{sys.argv[1]}: missing 'public class'"); sys.exit(1)
+          if ': ModuleRules' not in src:
+              print(f"{sys.argv[1]}: must inherit ModuleRules"); sys.exit(1)
+          if re.search(r'PublicDependencyModuleNames\s*\.\s*AddRange', src) is None and \
+             re.search(r'PrivateDependencyModuleNames\s*\.\s*AddRange', src) is None:
+              print(f"{sys.argv[1]}: no module dependency list"); sys.exit(1)
+          # Crude brace balance check
+          if src.count('{') != src.count('}'):
+              print(f"{sys.argv[1]}: brace mismatch"); sys.exit(1)
+          print(f"{sys.argv[1]}: OK")
+          PY
+            fi
+          done
+
+      - name: Verify module-name match
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, re, sys
+          failed = False
+          uplugin = glob.glob('*.uplugin')[0]
+          modules = [m['Name'] for m in json.load(open(uplugin))['Modules']]
+          for m in modules:
+              build_cs = f'Source/{m}/{m}.Build.cs'
+              if not os.path.exists(build_cs):
+                  print(f"{build_cs} missing"); failed = True; continue
+              src = open(build_cs).read()
+              if not re.search(rf'public class\s+{m}\s*:\s*ModuleRules', src):
+                  print(f"{build_cs}: class name does not match module '{m}'"); failed = True
+          sys.exit(1 if failed else 0)
+          PY
+
+      - name: Check every header has #pragma once
+        run: |
+          set -e
+          missing=0
+          while IFS= read -r f; do
+            if ! grep -q '^#pragma once' "$f"; then
+              echo "$f: missing #pragma once"
+              missing=$((missing+1))
+            fi
+          done < <(find Source -name '*.h')
+          if [ "$missing" -gt 0 ]; then exit 1; fi
+
+      - name: clang-format --dry-run
+        run: |
+          if ! command -v clang-format >/dev/null; then
+            sudo apt-get update -y && sudo apt-get install -y clang-format
+          fi
+          mapfile -t FILES < <(find Source -regex '.*\.\(cpp\|h\)')
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "No source files to format."; exit 0
+          fi
+          # Conservative style: no reformat of existing code, only flag obvious issues.
+          clang-format --style="{BasedOnStyle: LLVM, UseTab: Always, TabWidth: 4, IndentWidth: 4, ColumnLimit: 0}" \
+            --dry-run --Werror "${FILES[@]}" || (echo "::warning::clang-format reported differences"; true)

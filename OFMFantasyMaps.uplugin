@@ -1,0 +1,28 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1.0",
+	"FriendlyName": "OFM Fantasy Maps",
+	"Description": "Build Unreal Engine scenes from Open Fantasy Maps styles (fantasymaps.org).",
+	"Category": "World Building",
+	"CreatedBy": "Open Fantasy Maps",
+	"CreatedByURL": "https://fantasymaps.org",
+	"DocsURL": "https://github.com/openfantasymap/ofm-unreal",
+	"MarketplaceURL": "",
+	"SupportURL": "https://github.com/openfantasymap/ofm-unreal/issues",
+	"EngineVersion": "5.2.0",
+	"CanContainContent": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "OFMFantasyMaps",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "OFMFantasyMapsEditor",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
+		}
+	]
+}
